@@ -41,6 +41,13 @@ export const metadata = {
       'Smart birthday countdowns, personalized wishes, 9:16 social stories, and private celebration memories.',
     images: ['/hero-birthday.jpg'],
   },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
   manifest: '/manifest.json',
   icons: {
     icon: [
