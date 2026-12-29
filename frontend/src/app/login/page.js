@@ -25,6 +25,12 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
+    // Pre-warm sleeping Render free-tier backend as soon as login page opens
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+    fetch(`${apiBase}/api/health`, { mode: 'cors', cache: 'no-store' }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (status === 'authenticated') {
       if (session?.authError) {
         setErrorMsg(session.authError);

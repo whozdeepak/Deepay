@@ -6,6 +6,31 @@ const BACKEND_URL = (
   'http://localhost:5000'
 ).replace(/\/$/, '');
 
+async function exchangeGoogleToken(idToken) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      });
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      const data = await res.json();
+      return { res, data };
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  }
+  throw lastError || new Error('Backend API is unreachable.');
+}
+
 export const authOptions = {
   providers: [
     GoogleProvider({
@@ -31,13 +56,7 @@ export const authOptions = {
     async jwt({ token, account }) {
       if (account?.provider === 'google' && account?.id_token) {
         try {
-          const res = await fetch(`${BACKEND_URL}/api/auth/google`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken: account.id_token }),
-          });
-
-          const data = await res.json();
+          const { res, data } = await exchangeGoogleToken(account.id_token);
 
           if (!res.ok || !data?.token) {
             console.error('Backend Google auth failed:', data?.error);
